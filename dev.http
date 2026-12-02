@@ -1,0 +1,66 @@
+@baseUrl = http://localhost:3000
+@email = dev@example.com
+@password = ChangeThisDevPassword-123!
+@bucketlistId = replace-with-a-list-id
+
+### Register a development user (run once)
+# @name register
+POST {{baseUrl}}/user/register
+Content-Type: application/json
+
+{
+  "name": "Development User",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Log in
+# @name login
+POST {{baseUrl}}/user/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Get the authenticated user's profile
+GET {{baseUrl}}/user/profile
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Rotate the refresh token (the old token becomes invalid)
+# @name refresh
+POST {{baseUrl}}/user/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+
+### Get the profile with the refreshed access token
+GET {{baseUrl}}/user/profile
+Authorization: Bearer {{refresh.response.body.$.token}}
+
+### Revoke the current refresh-token session
+POST {{baseUrl}}/user/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh.response.body.$.refreshToken}}"
+}
+
+### List bucket-list entries
+GET {{baseUrl}}/bucketlist
+
+### Create a bucket-list entry
+POST {{baseUrl}}/bucketlist
+Content-Type: application/json
+
+{
+  "title": "Explore a new place",
+  "description": "Add a development test item",
+  "category": "Travel"
+}
+
+### Delete a bucket-list entry
+DELETE {{baseUrl}}/bucketlist/{{bucketlistId}}

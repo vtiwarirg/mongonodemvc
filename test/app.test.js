@@ -9,7 +9,7 @@ const User = require('../server/models/users');
 const RefreshSession = require('../server/models/refresh-sessions');
 const usersController = require('../server/controllers/users');
 
-test('password hashing verifies passwords and upgrades legacy hashes', async () => {
+test('Argon2id verifies passwords and upgrades legacy PBKDF2 hashes', async () => {
     const user = new User({
         email: 'test@example.com',
         name: 'Test User'
@@ -21,6 +21,34 @@ test('password hashing verifies passwords and upgrades legacy hashes', async () 
 
     assert.equal(await user.validPassword('correct-password'), true);
     assert.equal(await user.validPassword('incorrect-password'), false);
+    assert.equal(user.needsPasswordRehash(), true);
+
+    await user.setPassword('correct-password');
+    assert.equal(await user.validPassword('correct-password'), true);
+    assert.equal(await user.validPassword('incorrect-password'), false);
+    assert.match(user.passwordHash, /^\$argon2id\$/);
+    assert.equal(user.hash, undefined);
+    assert.equal(user.salt, undefined);
+    assert.equal(user.needsPasswordRehash(), false);
+});
+
+test('Argon2id upgrades users with the previous PBKDF2 work factor', async () => {
+    const user = new User({
+        email: 'legacy@example.com',
+        name: 'Legacy User'
+    });
+
+    user.salt = crypto.randomBytes(16).toString('hex');
+    user.hashIterations = 220000;
+    user.hash = crypto.pbkdf2Sync(
+        'correct-password',
+        user.salt,
+        user.hashIterations,
+        64,
+        'sha512'
+    ).toString('hex');
+
+    assert.equal(await user.validPassword('correct-password'), true);
     assert.equal(user.needsPasswordRehash(), true);
 
     await user.setPassword('correct-password');

@@ -2,6 +2,8 @@
 
 A small Express REST API for registering and authenticating users and managing categorized bucket-list entries. It uses Passport Local for email/password authentication, short-lived JWT bearer tokens for API access, and rotating opaque refresh tokens for persistent sessions.
 
+Passwords are hashed with Argon2id. Existing PBKDF2 hashes remain verifiable and are upgraded to Argon2id after a successful login.
+
 ## Technology stack
 
 - Node.js and npm
