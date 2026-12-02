@@ -17,16 +17,15 @@ const BucketlistSchema = mongoose.Schema({
 
 const BucketList = module.exports = mongoose.model('BucketList', BucketlistSchema);
 
-module.exports.getAllLists = (callback) => {
-    BucketList.find(callback);
+module.exports.getAllLists = async () => {
+    return BucketList.find();
 }
 
-module.exports.addList = (newList, callback) => {
-    newList.save(callback);
+module.exports.addList = async (newList) => {
+    return newList.save();
 }
 
 //Here we need to pass an id parameter to BUcketList.remove
-module.exports.deleteListById = (id, callback) => {
-    let query = { _id: id };
-    BucketList.remove(query, callback);
+module.exports.deleteListById = async (id) => {
+    return BucketList.findByIdAndDelete(id);
 }

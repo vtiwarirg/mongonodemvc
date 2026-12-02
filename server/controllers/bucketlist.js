@@ -1,41 +1,38 @@
 const bucketlist = require('../models/lists');
 module.exports = {
-    index(req, res) {
-        bucketlist.getAllLists((err, lists) => {
-            if (err) {
-                res.json({ success: false, message: `Failed to load all lists. Error: ${err}` });
-            } else {
-                res.write(JSON.stringify({ success: true, lists: lists }, null, 2));
-                res.end();
-            }
-        });
+    async index(req, res) {
+        try {
+            const lists = await bucketlist.getAllLists();
+            res.json({ success: true, lists: lists });
+        } catch (err) {
+            res.status(500).json({ success: false, message: `Failed to load all lists. Error: ${err}` });
+        }
     },
-    create(req, res, next) {
+    async create(req, res, next) {
         let newList = new bucketlist({
             title: req.body.title,
             description: req.body.description,
             category: req.body.category
         });
-        bucketlist.addList(newList, (err, list) => {
-            if (err) {
-                res.json({ success: false, message: `Failed to create a new list. Error: ${err}` });
-            } else {
-                res.json({ success: true, message: "Added successfully." });
-            }
-        });
+        try {
+            await bucketlist.addList(newList);
+            res.status(201).json({ success: true, message: "Added successfully." });
+        } catch (err) {
+            res.status(400).json({ success: false, message: `Failed to create a new list. Error: ${err}` });
+        }
     },
-    delete(req, res, next) {
+    async delete(req, res, next) {
         //access the parameter which is the id of the item to be deleted
         let id = req.params.id;
-        //Call the model method deleteListById
-        bucketlist.deleteListById(id, (err, list) => {
-            if (err) {
-                res.json({ success: false, message: `Failed to delete the list. Error: ${err}` });
-            } else if (list) {
+        try {
+            const deleted = await bucketlist.deleteListById(id);
+            if (deleted) {
                 res.json({ success: true, message: "Deleted successfully" });
             } else {
-                res.json({ success: false });
+                res.status(404).json({ success: false, message: "List not found" });
             }
-        });
+        } catch (err) {
+            res.status(400).json({ success: false, message: `Failed to delete the list. Error: ${err}` });
+        }
     }
 }

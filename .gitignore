@@ -40,3 +40,10 @@ notes.txt
 gitcmd.txt
 /nbproject
 /public/uploads/*
+
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key

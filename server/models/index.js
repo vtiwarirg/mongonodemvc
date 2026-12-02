@@ -2,17 +2,17 @@ var mongoose = require('mongoose');
 
 var gracefulShutdown;
 
-var dbURI = 'mongodb://nodemongodemo:vkt20383@localhost:27017/bucketlist';
+var dbURI = process.env.MONGODB_URI
+    || (process.env.NODE_ENV === 'production' ? process.env.MONGOLAB_URI : null)
+    || 'mongodb://127.0.0.1:27017/bucketlist';
 
-if (process.env.NODE_ENV === 'production') {
-    dbURI = process.env.MONGOLAB_URI;
-}
-
-mongoose.connect(dbURI, { useNewUrlParser: true, useCreateIndex: true });
+mongoose.connect(dbURI).catch(function (err) {
+    console.error('Mongoose connection error: ' + err.message);
+});
 
 // CONNECTION EVENTS
 mongoose.connection.on('connected', function () {
-    console.log('Mongoose connected to ' + dbURI);
+    console.log('Mongoose connected');
 });
 
 mongoose.connection.on('error', function (err) {
@@ -26,8 +26,11 @@ mongoose.connection.on('disconnected', function () {
 // CAPTURE APP TERMINATION / RESTART EVENTS
 // To be called when process is restarted or terminated
 gracefulShutdown = function (msg, callback) {
-    mongoose.connection.close(function () {
+    mongoose.connection.close().then(function () {
         console.log('Mongoose disconnected through ' + msg);
+        callback();
+    }).catch(function (err) {
+        console.error('Mongoose disconnect error: ' + err.message);
         callback();
     });
 };
@@ -56,11 +59,4 @@ process.on('SIGTERM', function () {
 // BRING IN YOUR SCHEMAS & MODELS
 require('./users');
 require('./lists');
-
-// db.createUser(
-//     {
-//         user: "nodemongodemo",
-//         pwd: "vkt20383",
-//         roles: [{ role: "userAdmin", db: "bucketlist" }]
-//     }
-// );
+require('./refresh-sessions');
